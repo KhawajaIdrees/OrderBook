@@ -558,7 +558,16 @@
   transform: translateX(3px);
 }
 
-.settings-page h1 {
+.settings-page {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.settings-page-header {
+  margin-bottom: 1.6rem;
+}
+
+.settings-page-header h1 {
   margin: 0.35rem 0;
   color: #252c40;
   font-size: 2rem;
@@ -566,16 +575,163 @@
   letter-spacing: -0.04em;
 }
 
+.settings-page-header p {
+  margin: 0;
+  color: #788096;
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 1.2rem;
+}
+
 .settings-card {
-  max-width: 620px;
+  min-width: 0;
   border: 1px solid #e5e9f2;
-  border-radius: 16px;
-  box-shadow: 0 8px 26px rgba(31, 42, 69, 0.05);
+  border-radius: 18px;
+  box-shadow: 0 10px 30px rgba(31, 42, 69, 0.055);
+}
+
+.settings-card .card-body {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(1.2rem, 2.4vw, 1.65rem);
+}
+
+.settings-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-bottom: 1.5rem;
+}
+
+.settings-card-heading h2 {
+  margin: 0 0 0.25rem;
+  color: #252c40;
+  font-size: 1.1rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+.settings-card-heading p {
+  margin: 0;
+  font-size: 0.83rem;
+  line-height: 1.45;
+}
+
+.settings-card-icon {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+}
+
+.settings-store-icon {
+  color: #514bb6;
+  background: #efefff;
+}
+
+.settings-security-icon {
+  color: #087e78;
+  background: #e6f7f4;
+}
+
+.settings-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.15rem;
+}
+
+.settings-field {
+  width: 100%;
+}
+
+.settings-field .form-label {
+  margin-bottom: 0.45rem;
+  color: #3b4257;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.settings-field-help {
+  display: block;
+  margin-top: 0.45rem;
+  color: #8990a2;
+  font-size: 0.76rem;
 }
 
 .settings-account {
-  margin-top: 1rem;
+  width: 100%;
+  margin-top: auto;
+  padding: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  background: #f7f8fc;
+  border: 1px solid #eceef4;
+  border-radius: 12px;
+}
+
+.settings-account-icon {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  color: #5b53c8;
+  background: #eeedff;
+  border-radius: 11px;
   font-size: 0.85rem;
+}
+
+.settings-account > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.settings-account-label {
+  color: #8990a2;
+  font-size: 0.64rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+}
+
+.settings-account strong {
+  overflow: hidden;
+  color: #343b50;
+  font-size: 0.86rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-account > div > span:last-child {
+  overflow: hidden;
+  color: #788096;
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  margin-top: 0.1rem;
+}
+
+@media (max-width: 900px) {
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 900px) {

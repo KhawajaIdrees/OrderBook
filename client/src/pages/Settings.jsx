@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import axios from 'axios';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faFloppyDisk, faLock, faStore, faUser } from '@fortawesome/free-solid-svg-icons';
 import { useAuth } from '../context/AuthContext';
 
 function Settings() {
@@ -49,64 +51,110 @@ function Settings() {
 
   return (
     <section className="settings-page">
-      <span className="eyebrow">STORE PROFILE</span>
-      <h1>Settings</h1>
-      <p className="text-muted">Update the store name shown on your OrderBook home page.</p>
+      <header className="settings-page-header">
+        <span className="eyebrow">WORKSPACE PREFERENCES</span>
+        <h1>Settings</h1>
+        <p>Manage your store identity and account security.</p>
+      </header>
 
-      {message && <div className={`alert alert-${message.type}`}>{message.text}</div>}
-
-      <div className="card settings-card">
-        <div className="card-body">
-          <form onSubmit={saveSettings}>
-            <label className="form-label" htmlFor="store-name">Store name</label>
-            <input
-              id="store-name"
-              className="form-control"
-              value={storeName}
-              onChange={(event) => setStoreName(event.target.value)}
-              maxLength={120}
-              required
-            />
-            <div className="settings-account text-muted">
-              Signed in as {user?.name} ({user?.email})
-            </div>
-
-            <div className="card settings-card mt-4">
-              <div className="card-body">
-                <h2 className="h5">Change password</h2>
-                <p className="text-muted">Confirm your current password before choosing a new one.</p>
-                {passwordMessage && <div className={`alert alert-${passwordMessage.type}`}>{passwordMessage.text}</div>}
-                <form onSubmit={updatePassword}>
-                  <label className="form-label" htmlFor="current-password">Current password</label>
-                  <input
-                    id="current-password"
-                    type="password"
-                    className="form-control mb-3"
-                    value={passwordForm.current_password}
-                    onChange={(event) => setPasswordForm({ ...passwordForm, current_password: event.target.value })}
-                    required
-                  />
-                  <label className="form-label" htmlFor="new-password">New password</label>
-                  <input
-                    id="new-password"
-                    type="password"
-                    className="form-control"
-                    minLength={3}
-                    value={passwordForm.new_password}
-                    onChange={(event) => setPasswordForm({ ...passwordForm, new_password: event.target.value })}
-                    required
-                  />
-                  <button type="submit" className="btn btn-outline-primary mt-3" disabled={passwordBusy}>
-                    {passwordBusy ? 'Updating...' : 'Update password'}
-                  </button>
-                </form>
+      <div className="settings-grid">
+        <section className="card settings-card">
+          <div className="card-body">
+            <div className="settings-card-heading">
+              <span className="settings-card-icon settings-store-icon">
+                <FontAwesomeIcon icon={faStore} aria-hidden="true" />
+              </span>
+              <div>
+                <h2>Store profile</h2>
+                <p>Choose the name displayed across your workspace.</p>
               </div>
             </div>
-            <button type="submit" className="btn btn-primary mt-3" disabled={busy}>
-              {busy ? 'Saving...' : 'Save settings'}
-            </button>
-          </form>
-        </div>
+
+            {message && <div className={`alert alert-${message.type}`}>{message.text}</div>}
+
+            <form className="settings-form" onSubmit={saveSettings}>
+              <div className="settings-field">
+                <label className="form-label" htmlFor="store-name">Store name</label>
+                <input
+                  id="store-name"
+                  className="form-control"
+                  value={storeName}
+                  onChange={(event) => setStoreName(event.target.value)}
+                  maxLength={120}
+                  required
+                />
+                <span className="settings-field-help">This name appears in your welcome message.</span>
+              </div>
+
+              <div className="settings-account">
+                <span className="settings-account-icon">
+                  <FontAwesomeIcon icon={faUser} aria-hidden="true" />
+                </span>
+                <div>
+                  <span className="settings-account-label">SIGNED IN AS</span>
+                  <strong>{user?.name}</strong>
+                  <span>{user?.email}</span>
+                </div>
+              </div>
+
+              <button type="submit" className="btn btn-primary settings-submit" disabled={busy}>
+                <FontAwesomeIcon icon={faFloppyDisk} aria-hidden="true" />
+                {busy ? 'Saving...' : 'Save store name'}
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <section className="card settings-card">
+          <div className="card-body">
+            <div className="settings-card-heading">
+              <span className="settings-card-icon settings-security-icon">
+                <FontAwesomeIcon icon={faLock} aria-hidden="true" />
+              </span>
+              <div>
+                <h2>Account security</h2>
+                <p>Update your password to keep your account secure.</p>
+              </div>
+            </div>
+
+            {passwordMessage && <div className={`alert alert-${passwordMessage.type}`}>{passwordMessage.text}</div>}
+
+            <form className="settings-form" onSubmit={updatePassword}>
+              <div className="settings-field">
+                <label className="form-label" htmlFor="current-password">Current password</label>
+                <input
+                  id="current-password"
+                  type="password"
+                  autoComplete="current-password"
+                  className="form-control"
+                  value={passwordForm.current_password}
+                  onChange={(event) => setPasswordForm({ ...passwordForm, current_password: event.target.value })}
+                  required
+                />
+              </div>
+
+              <div className="settings-field">
+                <label className="form-label" htmlFor="new-password">New password</label>
+                <input
+                  id="new-password"
+                  type="password"
+                  autoComplete="new-password"
+                  className="form-control"
+                  minLength={3}
+                  value={passwordForm.new_password}
+                  onChange={(event) => setPasswordForm({ ...passwordForm, new_password: event.target.value })}
+                  required
+                />
+                <span className="settings-field-help">Use at least 3 characters.</span>
+              </div>
+
+              <button type="submit" className="btn btn-outline-primary settings-submit" disabled={passwordBusy}>
+                <FontAwesomeIcon icon={faLock} aria-hidden="true" />
+                {passwordBusy ? 'Updating...' : 'Update password'}
+              </button>
+            </form>
+          </div>
+        </section>
       </div>
     </section>
   );
