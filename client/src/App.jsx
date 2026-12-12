@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, NavLink, Link } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, NavLink, Link, useLocation } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowRight,
@@ -7,6 +7,7 @@ import {
   faClipboardList,
   faCreditCard,
   faHouse,
+  faRightFromBracket,
   faRightToBracket,
   faUsers
 } from '@fortawesome/free-solid-svg-icons';
@@ -16,6 +17,8 @@ import Orders from './pages/Orders';
 import OrderDetails from './pages/OrderDetails';
 import Payments from './pages/Payments';
 import Reports from './pages/Reports';
+import Login from './pages/Login';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import './App.css';
 
 const navigation = [
@@ -72,58 +75,92 @@ function Home() {
   );
 }
 
+function HomeOrLogin() {
+  const { user, ready } = useAuth();
+  if (!ready) return null;
+  if (!user) return <Login />;
+  return <Home />;
+}
+
+function AppShell() {
+  const { user, logout } = useAuth();
+  const location = useLocation();
+  const onLoginPage = !user && (location.pathname === '/' || location.pathname === '/login');
+
+  return (
+    <div className="app-shell">
+      <header className="app-header">
+        <div className={`app-header-inner${onLoginPage ? ' is-login' : ''}`}>
+          <Link className="app-brand" to="/" aria-label="OrderBook home">
+            <img className="app-brand-logo" src="/orderbook-logo.png" alt="" />
+          </Link>
+
+          {onLoginPage ? (
+            <div className="app-header-aside">
+              <a className="app-header-help" href="mailto:support@orderbook.local">Need help?</a>
+            </div>
+          ) : (
+            <>
+              <nav className="app-navigation" aria-label="Main navigation">
+                {navigation.map(item => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.to === '/'}
+                    className={({ isActive }) => `app-nav-link${isActive ? ' is-active' : ''}`}
+                  >
+                    <FontAwesomeIcon icon={item.icon} aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </NavLink>
+                ))}
+              </nav>
+
+              {user ? (
+                <div className="app-auth-slot">
+                  <span className="app-user-name" title={user.email}>{user.name}</span>
+                  <button className="app-login-button" type="button" onClick={logout}>
+                    <FontAwesomeIcon icon={faRightFromBracket} aria-hidden="true" />
+                    <span>Logout</span>
+                  </button>
+                </div>
+              ) : (
+                <Link className="app-login-button" to="/login">
+                  <FontAwesomeIcon icon={faRightToBracket} aria-hidden="true" />
+                  <span>Login</span>
+                </Link>
+              )}
+            </>
+          )}
+        </div>
+      </header>
+
+      <main className="app-main">
+        <Routes>
+          <Route path="/" element={<HomeOrLogin />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/products" element={<Products />} />
+          <Route path="/customers" element={<Customers />} />
+          <Route path="/orders" element={<Orders />} />
+          <Route path="/orders/:id" element={<OrderDetails />} />
+          <Route path="/payments" element={<Payments />} />
+          <Route path="/reports" element={<Reports />} />
+        </Routes>
+      </main>
+
+      <footer className="app-footer">
+        <span className="app-footer-brand"><img src="/orderbook-logo.png" alt="" /></span>
+        <span>Thoughtful tools for your everyday business.</span>
+      </footer>
+    </div>
+  );
+}
+
 function App() {
   return (
     <Router>
-      <div className="app-shell">
-        <header className="app-header">
-          <div className="app-header-inner">
-            <Link className="app-brand" to="/" aria-label="OrderBook home">
-              <img className="app-brand-logo" src="/orderbook-logo.png" alt="" />
-            </Link>
-
-            <nav className="app-navigation" aria-label="Main navigation">
-              {navigation.map(item => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.to === '/'}
-                  className={({ isActive }) => `app-nav-link${isActive ? ' is-active' : ''}`}
-                >
-                  <FontAwesomeIcon icon={item.icon} aria-hidden="true" />
-                  <span>{item.label}</span>
-                </NavLink>
-              ))}
-            </nav>
-
-            <button
-              className="app-login-button"
-              type="button"
-              title="Sign-in is not configured yet"
-            >
-              <FontAwesomeIcon icon={faRightToBracket} aria-hidden="true" />
-              <span>Login</span>
-            </button>
-          </div>
-        </header>
-
-        <main className="app-main">
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/products" element={<Products />} />
-            <Route path="/customers" element={<Customers />} />
-            <Route path="/orders" element={<Orders />} />
-            <Route path="/orders/:id" element={<OrderDetails />} />
-            <Route path="/payments" element={<Payments />} />
-            <Route path="/reports" element={<Reports />} />
-          </Routes>
-        </main>
-
-        <footer className="app-footer">
-          <span className="app-footer-brand"><img src="/orderbook-logo.png" alt="" /></span>
-          <span>Thoughtful tools for your everyday business.</span>
-        </footer>
-      </div>
+      <AuthProvider>
+        <AppShell />
+      </AuthProvider>
     </Router>
   );
 }

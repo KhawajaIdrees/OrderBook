@@ -1,0 +1,142 @@
+.login-page {
+  display: flex;
+  justify-content: center;
+}
+
+.login-card {
+  width: min(440px, 100%);
+  padding: 2rem 1.7rem 1.5rem;
+  background:
+    radial-gradient(circle at 86% 16%, rgba(74, 112, 246, 0.1), transparent 28%),
+    linear-gradient(180deg, #fbfcff 0%, #fff 100%);
+  border: 1px solid #e0e8fa;
+  border-radius: 24px;
+  box-shadow: 0 20px 46px rgba(43, 67, 117, 0.09);
+}
+
+.login-card h2 {
+  margin: 0.55rem 0 0.45rem;
+}
+
+.login-card p {
+  margin-bottom: 1.2rem;
+}
+
+.login-form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.login-password-wrap {
+  position: relative;
+}
+
+.login-password-wrap .form-control {
+  padding-right: 2.7rem;
+}
+
+.login-eye-btn {
+  position: absolute;
+  top: 50%;
+  right: 0.7rem;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #7b8294;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.login-eye-btn:hover {
+  color: #315fe6;
+}
+
+.login-forgot {
+  justify-self: end;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #4942b0;
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.login-forgot:hover {
+  text-decoration: underline;
+}
+
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.15rem 0;
+  color: #8b93a7;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.login-divider::before,
+.login-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #e4e8f0;
+}
+
+.login-social {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.login-social-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.login-social-google {
+  color: #3c4043;
+  background: #fff;
+  border: 1px solid #dadce0;
+}
+
+.login-social-logo {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.login-social-facebook {
+  color: #1877f2;
+  background: #fff;
+  border: 1px solid #dadce0;
+}
+
+.login-switch {
+  display: block;
+  width: 100%;
+  margin-top: 1rem;
+  padding: 0.4rem;
+  border: 0;
+  background: transparent;
+  color: #4942b0;
+  font-size: 0.88rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.login-switch:hover {
+  text-decoration: underline;
+}

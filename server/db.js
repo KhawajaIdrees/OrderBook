@@ -6,7 +6,6 @@ const config = {
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     server: process.env.DB_SERVER || 'localhost',
-    port: Number(process.env.DB_PORT) || 1433,
     database: process.env.DB_NAME || 'OrderBookDB',
     options: {
         encrypt: false,
@@ -14,12 +13,21 @@ const config = {
     }
 };
 
-// If the connection fails, this promise rejects and server.js stops with a clear message.
+if (process.env.DB_PORT) {
+    config.port = Number(process.env.DB_PORT);
+} else {
+    config.options.instanceName = process.env.DB_INSTANCE || 'SQLEXPRESS';
+}
+
 const poolPromise = new sql.ConnectionPool(config)
     .connect()
     .then(pool => {
         console.log('Connected to SQL Server successfully.');
         return pool;
+    })
+    .catch(err => {
+        console.error('Failed to connect to SQL Server:', err.message);
+        throw err;
     });
 
 module.exports = { sql, poolPromise };

@@ -80,6 +80,49 @@
   font-size: 0.9rem;
 }
 
+.app-header-inner.is-login {
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.app-header-aside {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.1rem;
+}
+
+.app-header-help {
+  color: #5a6278;
+  font-size: 0.88rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.app-header-help:hover {
+  color: #315fe6;
+}
+
+.app-header-inner.is-login .app-login-button {
+  margin-right: 0;
+}
+
+.app-auth-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.app-user-name {
+  max-width: 140px;
+  overflow: hidden;
+  color: #2b3146;
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .app-login-button {
   display: inline-flex;
   align-items: center;
@@ -95,6 +138,7 @@
   box-shadow: 0 7px 16px rgba(58, 83, 190, 0.2);
   font-size: 0.86rem;
   font-weight: 700;
+  text-decoration: none;
   cursor: pointer;
   transition: box-shadow 150ms ease, transform 150ms ease, filter 150ms ease;
 }
