@@ -37,6 +37,7 @@ const navigation = [
 
 function Home() {
   const { user } = useAuth();
+  const storeName = user?.store_name?.trim() || 'Your store';
   const [orders, setOrders] = useState([]);
   const [products, setProducts] = useState([]);
   const workspace = navigation.filter(item => item.to !== '/');
@@ -66,8 +67,9 @@ function Home() {
     <section className="home-page">
       <div className="home-hero">
         <div className="home-hero-content">
-          <span className="eyebrow">YOUR BUSINESS, IN ONE PLACE</span>
-          <h1>Welcome to {user?.store_name || 'your store'}. <span>Ready for business.</span></h1>
+          <span className="eyebrow">WELCOME TO YOUR STORE</span>
+          <h1>{storeName}</h1>
+          <p className="home-hero-tagline">Ready for business.</p>
           <p>Manage your products, customers, orders and payments without losing track of the details.</p>
           <Link className="home-hero-link" to="/orders">
             Go to orders <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
@@ -140,6 +142,7 @@ function AppShell() {
   const { user, logout } = useAuth();
   const location = useLocation();
   const onLoginPage = !user && (location.pathname === '/' || location.pathname === '/login');
+  const storeName = user?.store_name?.trim() || 'Your store';
 
   return (
     <div className="app-shell">
@@ -171,8 +174,11 @@ function AppShell() {
 
               {user ? (
                 <details className="app-account-menu">
-                  <summary className="app-account-trigger" aria-label="Open account menu">
-                    <span className="app-user-name" title={user.email}>{user.name}</span>
+                  <summary className="app-account-trigger" aria-label={`Open menu for ${storeName}`}>
+                    <span className="app-account-store" title={storeName}>
+                      <span>Welcome to</span>
+                      <strong>{storeName}</strong>
+                    </span>
                     <FontAwesomeIcon icon={faChevronDown} aria-hidden="true" />
                   </summary>
                   <div className="app-account-dropdown">
