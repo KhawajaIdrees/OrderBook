@@ -2,127 +2,140 @@ const express = require('express');
 const router = express.Router();
 const { poolPromise, sql } = require('../db');
 
-// 1. Equi Join (Orders with customer names)
-router.get('/equi-join', async (req, res) => {
-    const pool = await poolPromise;
-    const result = await pool.request().query(`
-        SELECT o.order_id, c.name AS customer_name, o.order_date, o.status
-        FROM Orders o
-        JOIN Customer c ON o.customer_id = c.customer_id
-    `);
-    res.json({ title: "Orders with Customer Names", sql: "SELECT o.order_id, c.name AS customer_name... FROM Orders o JOIN Customer c ON o.customer_id = c.customer_id", rows: result.recordset });
-});
+async function runReport(req, res, query, report) {
+    try {
+        const pool = await poolPromise;
+        const result = await pool.request()
+            .input('owner_user_id', sql.Int, req.auth.user_id)
+            .query(query);
+        res.json({ ...report, rows: result.recordset });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Could not load report.' });
+    }
+}
 
-// 2. Theta Join (Label products by price band)
-router.get('/theta-join', async (req, res) => {
-    const pool = await poolPromise;
-    const result = await pool.request().query(`
-        SELECT p.name AS product_name, p.price, pb.band_name
-        FROM Product p
-        JOIN PriceBand pb ON p.price BETWEEN pb.min_price AND pb.max_price
-        ORDER BY p.price
-    `);
-    res.json({ title: "Products by Price Band (Theta Join)", sql: "SELECT p.name, p.price, pb.band_name FROM Product p JOIN PriceBand pb ON p.price BETWEEN pb.min_price AND pb.max_price", rows: result.recordset });
-});
+router.get('/equi-join', (req, res) => runReport(req, res, `
+    SELECT o.order_id, c.name AS customer_name, o.order_date, o.status
+    FROM Orders o
+    JOIN Customer c ON o.customer_id = c.customer_id
+    WHERE o.owner_user_id = @owner_user_id
+`, {
+    title: 'Orders with Customer Names',
+    sql: 'SELECT o.order_id, c.name AS customer_name... FROM Orders o JOIN Customer c ON o.customer_id = c.customer_id'
+}));
 
-// 3. Natural Inner Join (Products with categories)
-router.get('/natural-join', async (req, res) => {
-    const pool = await poolPromise;
-    const result = await pool.request().query(`
-        SELECT p.name AS product_name, c.name AS category_name
-        FROM Product p
-        JOIN Category c ON p.category_id = c.category_id
-    `);
-    res.json({ title: "Products with Categories (Natural Join)", sql: "SELECT p.name, c.name FROM Product p JOIN Category c ON p.category_id = c.category_id", rows: result.recordset });
-});
+router.get('/theta-join', (req, res) => runReport(req, res, `
+    SELECT p.name AS product_name, p.price, pb.band_name
+    FROM Product p
+    JOIN PriceBand pb ON p.price BETWEEN pb.min_price AND pb.max_price
+    WHERE p.owner_user_id = @owner_user_id
+    ORDER BY p.price
+`, {
+    title: 'Products by Price Band (Theta Join)',
+    sql: 'SELECT p.name, p.price, pb.band_name FROM Product p JOIN PriceBand pb ON p.price BETWEEN pb.min_price AND pb.max_price'
+}));
 
-// 4. Left Join (All customers, even with no orders)
-router.get('/left-join', async (req, res) => {
-    const pool = await poolPromise;
-    const result = await pool.request().query(`
-        SELECT c.name AS customer_name, o.order_id
-        FROM Customer c
-        LEFT JOIN Orders o ON c.customer_id = o.customer_id
-    `);
-    res.json({ title: "All Customers (Left Join)", sql: "SELECT c.name, o.order_id FROM Customer c LEFT JOIN Orders o ON c.customer_id = o.customer_id", rows: result.recordset });
-});
+router.get('/natural-join', (req, res) => runReport(req, res, `
+    SELECT p.name AS product_name, c.name AS category_name
+    FROM Product p
+    JOIN Category c ON p.category_id = c.category_id
+    WHERE p.owner_user_id = @owner_user_id
+`, {
+    title: 'Products with Categories (Natural Join)',
+    sql: 'SELECT p.name, c.name FROM Product p JOIN Category c ON p.category_id = c.category_id'
+}));
 
-// 5. Right Join (All products, even if never ordered)
-router.get('/right-join', async (req, res) => {
-    const pool = await poolPromise;
-    const result = await pool.request().query(`
-        SELECT p.name AS product_name, ol.order_id
-        FROM OrderLine ol
-        RIGHT JOIN Product p ON ol.product_id = p.product_id
-    `);
-    res.json({ title: "All Products (Right Join)", sql: "SELECT p.name, ol.order_id FROM OrderLine ol RIGHT JOIN Product p ON ol.product_id = p.product_id", rows: result.recordset });
-});
+router.get('/left-join', (req, res) => runReport(req, res, `
+    SELECT c.name AS customer_name, o.order_id
+    FROM Customer c
+    LEFT JOIN Orders o ON c.customer_id = o.customer_id AND o.owner_user_id = @owner_user_id
+    WHERE c.owner_user_id = @owner_user_id
+`, {
+    title: 'All Customers (Left Join)',
+    sql: 'SELECT c.name, o.order_id FROM Customer c LEFT JOIN Orders o ON c.customer_id = o.customer_id'
+}));
 
-// 6. Full Outer Join (All products and all suppliers)
-router.get('/full-join', async (req, res) => {
-    const pool = await poolPromise;
-    const result = await pool.request().query(`
-        SELECT p.name AS product_name, s.name AS supplier_name
-        FROM Product p
-        FULL OUTER JOIN Supply sp ON p.product_id = sp.product_id
-        FULL OUTER JOIN Supplier s ON sp.supplier_id = s.supplier_id
-    `);
-    res.json({ title: "Products and Suppliers (Full Outer Join)", sql: "SELECT p.name, s.name FROM Product p FULL OUTER JOIN Supply sp ON p.product_id = sp.product_id FULL OUTER JOIN Supplier s ON sp.supplier_id = s.supplier_id", rows: result.recordset });
-});
+router.get('/right-join', (req, res) => runReport(req, res, `
+    SELECT p.name AS product_name, ol.order_id
+    FROM OrderLine ol
+    RIGHT JOIN Product p ON ol.product_id = p.product_id
+    WHERE p.owner_user_id = @owner_user_id
+`, {
+    title: 'All Products (Right Join)',
+    sql: 'SELECT p.name, ol.order_id FROM OrderLine ol RIGHT JOIN Product p ON ol.product_id = p.product_id'
+}));
 
-// 7. Self Join (Which customers referred others)
-router.get('/self-join', async (req, res) => {
-    const pool = await poolPromise;
-    const result = await pool.request().query(`
-        SELECT referrer.name AS referrer_name, referred.name AS referred_name
-        FROM Customer referrer
-        JOIN Customer referred ON referrer.customer_id = referred.referred_by
-    `);
-    res.json({ title: "Customer Referrals (Self Join)", sql: "SELECT referrer.name, referred.name FROM Customer referrer JOIN Customer referred ON referrer.customer_id = referred.referred_by", rows: result.recordset });
-});
+router.get('/full-join', (req, res) => runReport(req, res, `
+    SELECT p.name AS product_name, s.name AS supplier_name
+    FROM (SELECT product_id, name FROM Product WHERE owner_user_id = @owner_user_id) p
+    FULL OUTER JOIN (
+        SELECT sp.product_id, sp.supplier_id
+        FROM Supply sp
+        JOIN Product p ON p.product_id = sp.product_id
+        JOIN Supplier s ON s.supplier_id = sp.supplier_id
+        WHERE p.owner_user_id = @owner_user_id AND s.owner_user_id = @owner_user_id
+    ) sp ON p.product_id = sp.product_id
+    FULL OUTER JOIN (
+        SELECT supplier_id, name FROM Supplier WHERE owner_user_id = @owner_user_id
+    ) s ON sp.supplier_id = s.supplier_id
+`, {
+    title: 'Products and Suppliers (Full Outer Join)',
+    sql: 'SELECT p.name, s.name FROM Product p FULL OUTER JOIN Supply sp ON p.product_id = sp.product_id FULL OUTER JOIN Supplier s ON sp.supplier_id = s.supplier_id'
+}));
 
-// 8. GROUP BY with HAVING (Unpaid balance > 1000)
-router.get('/high-balance', async (req, res) => {
-    const pool = await poolPromise;
-    const result = await pool.request().query(`
-        SELECT c.name AS customer_name,
-               SUM(ol.quantity * ol.unit_price) - ISNULL(SUM(p.amount), 0) AS balance_due
-        FROM Customer c
-        JOIN Orders o ON c.customer_id = o.customer_id
-        JOIN OrderLine ol ON o.order_id = ol.order_id
-        LEFT JOIN Payment p ON o.order_id = p.order_id
-        GROUP BY c.customer_id, c.name
-        HAVING (SUM(ol.quantity * ol.unit_price) - ISNULL(SUM(p.amount), 0)) > 1000
-    `);
-    res.json({ title: "High Unpaid Balances (GROUP BY with HAVING)", sql: "SELECT c.name, SUM(ol.quantity * ol.unit_price) - ISNULL(SUM(p.amount), 0) AS balance_due FROM Customer c JOIN Orders o ... GROUP BY c.customer_id, c.name HAVING ... > 1000", rows: result.recordset });
-});
+router.get('/self-join', (req, res) => runReport(req, res, `
+    SELECT referrer.name AS referrer_name, referred.name AS referred_name
+    FROM Customer referrer
+    JOIN Customer referred ON referrer.customer_id = referred.referred_by
+    WHERE referrer.owner_user_id = @owner_user_id
+      AND referred.owner_user_id = @owner_user_id
+`, {
+    title: 'Customer Referrals (Self Join)',
+    sql: 'SELECT referrer.name, referred.name FROM Customer referrer JOIN Customer referred ON referrer.customer_id = referred.referred_by'
+}));
 
-// 9. Subquery (Customers with no orders in last 30 days)
-router.get('/subquery', async (req, res) => {
-    const pool = await poolPromise;
-    const result = await pool.request().query(`
-        SELECT c.name 
-        FROM Customer c
-        WHERE NOT EXISTS (
-            SELECT 1 FROM Orders o 
-            WHERE o.customer_id = c.customer_id 
+router.get('/high-balance', (req, res) => runReport(req, res, `
+    SELECT c.name AS customer_name,
+           SUM(ol.quantity * ol.unit_price) - ISNULL(SUM(p.amount), 0) AS balance_due
+    FROM Customer c
+    JOIN Orders o ON c.customer_id = o.customer_id
+    JOIN OrderLine ol ON o.order_id = ol.order_id
+    LEFT JOIN Payment p ON o.order_id = p.order_id
+    WHERE c.owner_user_id = @owner_user_id AND o.owner_user_id = @owner_user_id
+    GROUP BY c.customer_id, c.name
+    HAVING (SUM(ol.quantity * ol.unit_price) - ISNULL(SUM(p.amount), 0)) > 1000
+`, {
+    title: 'High Unpaid Balances (GROUP BY with HAVING)',
+    sql: 'SELECT c.name, SUM(ol.quantity * ol.unit_price) - ISNULL(SUM(p.amount), 0) AS balance_due FROM Customer c JOIN Orders o ... GROUP BY c.customer_id, c.name HAVING ... > 1000'
+}));
+
+router.get('/subquery', (req, res) => runReport(req, res, `
+    SELECT c.name
+    FROM Customer c
+    WHERE c.owner_user_id = @owner_user_id
+      AND NOT EXISTS (
+          SELECT 1 FROM Orders o
+          WHERE o.customer_id = c.customer_id
+            AND o.owner_user_id = @owner_user_id
             AND o.order_date >= DATEADD(day, -30, GETDATE())
-        )
-    `);
-    res.json({ title: "Customers with No Recent Orders (Subquery)", sql: "SELECT c.name FROM Customer c WHERE NOT EXISTS (SELECT 1 FROM Orders o WHERE o.customer_id = c.customer_id AND o.order_date >= DATEADD(day, -30, GETDATE()))", rows: result.recordset });
-});
+      )
+`, {
+    title: 'Customers with No Recent Orders (Subquery)',
+    sql: 'SELECT c.name FROM Customer c WHERE NOT EXISTS (SELECT 1 FROM Orders o WHERE o.customer_id = c.customer_id AND o.order_date >= DATEADD(day, -30, GETDATE()))'
+}));
 
-// 10. Best Sellers and Low-Stock Alerts
-router.get('/best-sellers', async (req, res) => {
-    const pool = await poolPromise;
-    const result = await pool.request().query(`
-        SELECT TOP 5 p.name AS product_name, SUM(ol.quantity) AS total_sold
-        FROM Product p
-        JOIN OrderLine ol ON p.product_id = ol.product_id
-        GROUP BY p.product_id, p.name
-        ORDER BY total_sold DESC
-    `);
-    res.json({ title: "Top 5 Best Sellers", sql: "SELECT TOP 5 p.name, SUM(ol.quantity) AS total_sold FROM Product p JOIN OrderLine ol ON p.product_id = ol.product_id GROUP BY p.product_id, p.name ORDER BY total_sold DESC", rows: result.recordset });
-});
+router.get('/best-sellers', (req, res) => runReport(req, res, `
+    SELECT TOP 5 p.name AS product_name, SUM(ol.quantity) AS total_sold
+    FROM Product p
+    JOIN OrderLine ol ON p.product_id = ol.product_id
+    JOIN Orders o ON o.order_id = ol.order_id
+    WHERE p.owner_user_id = @owner_user_id AND o.owner_user_id = @owner_user_id
+    GROUP BY p.product_id, p.name
+    ORDER BY total_sold DESC
+`, {
+    title: 'Top 5 Best Sellers',
+    sql: 'SELECT TOP 5 p.name, SUM(ol.quantity) AS total_sold FROM Product p JOIN OrderLine ol ON p.product_id = ol.product_id GROUP BY p.product_id, p.name ORDER BY total_sold DESC'
+}));
 
 module.exports = router;

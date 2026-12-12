@@ -1,4 +1,6 @@
-import { BrowserRouter as Router, Routes, Route, NavLink, Link, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, NavLink, Link, Navigate, useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import axios from 'axios';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowRight,
@@ -6,6 +8,8 @@ import {
   faChartColumn,
   faClipboardList,
   faCreditCard,
+  faChevronDown,
+  faGear,
   faHouse,
   faRightFromBracket,
   faRightToBracket,
@@ -18,6 +22,7 @@ import OrderDetails from './pages/OrderDetails';
 import Payments from './pages/Payments';
 import Reports from './pages/Reports';
 import Login from './pages/Login';
+import Settings from './pages/Settings';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import './App.css';
 
@@ -31,14 +36,38 @@ const navigation = [
 ];
 
 function Home() {
+  const { user } = useAuth();
+  const [orders, setOrders] = useState([]);
+  const [products, setProducts] = useState([]);
   const workspace = navigation.filter(item => item.to !== '/');
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([axios.get('/api/orders'), axios.get('/api/products')])
+      .then(([ordersResponse, productsResponse]) => {
+        if (!active) return;
+        setOrders(ordersResponse.data);
+        setProducts(productsResponse.data);
+      })
+      .catch((error) => console.error('Could not load store overview:', error));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const openOrders = orders.filter(order => !['Delivered', 'Cancelled'].includes(order.status)).length;
+  const lowStockProducts = products.filter(product =>
+    product.quantity_in_stock !== null
+    && product.quantity_in_stock !== undefined
+    && product.quantity_in_stock <= product.reorder_level
+  );
 
   return (
     <section className="home-page">
       <div className="home-hero">
         <div className="home-hero-content">
           <span className="eyebrow">YOUR BUSINESS, IN ONE PLACE</span>
-          <h1>Everything in its place. <span>Ready for business.</span></h1>
+          <h1>Welcome to {user?.store_name || 'your store'}. <span>Ready for business.</span></h1>
           <p>Manage your products, customers, orders and payments without losing track of the details.</p>
           <Link className="home-hero-link" to="/orders">
             Go to orders <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
@@ -48,6 +77,23 @@ function Home() {
           <div className="home-hero-glow" />
           <img src="/orderbook-logo.png" alt="" />
         </div>
+      </div>
+
+      <div className="seller-overview-grid">
+        <Link className="seller-overview-card" to="/orders">
+          <span className="seller-overview-icon seller-overview-orders">
+            <FontAwesomeIcon icon={faClipboardList} aria-hidden="true" />
+          </span>
+          <span><strong>{openOrders}</strong><span>Orders to fulfill</span></span>
+          <FontAwesomeIcon className="workspace-arrow" icon={faArrowRight} aria-hidden="true" />
+        </Link>
+        <Link className="seller-overview-card" to="/products">
+          <span className="seller-overview-icon seller-overview-stock">
+            <FontAwesomeIcon icon={faBoxOpen} aria-hidden="true" />
+          </span>
+          <span><strong>{lowStockProducts.length}</strong><span>Products at or below reorder level</span></span>
+          <FontAwesomeIcon className="workspace-arrow" icon={faArrowRight} aria-hidden="true" />
+        </Link>
       </div>
 
       <div className="home-section-heading">
@@ -73,6 +119,14 @@ function Home() {
       </div>
     </section>
   );
+}
+
+function ProtectedRoute({ children }) {
+  const { user, ready } = useAuth();
+  const location = useLocation();
+  if (!ready) return null;
+  if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
+  return children;
 }
 
 function HomeOrLogin() {
@@ -116,13 +170,22 @@ function AppShell() {
               </nav>
 
               {user ? (
-                <div className="app-auth-slot">
-                  <span className="app-user-name" title={user.email}>{user.name}</span>
-                  <button className="app-login-button" type="button" onClick={logout}>
-                    <FontAwesomeIcon icon={faRightFromBracket} aria-hidden="true" />
-                    <span>Logout</span>
-                  </button>
-                </div>
+                <details className="app-account-menu">
+                  <summary className="app-account-trigger" aria-label="Open account menu">
+                    <span className="app-user-name" title={user.email}>{user.name}</span>
+                    <FontAwesomeIcon icon={faChevronDown} aria-hidden="true" />
+                  </summary>
+                  <div className="app-account-dropdown">
+                    <Link to="/settings" className="app-account-menu-item">
+                      <FontAwesomeIcon icon={faGear} aria-hidden="true" />
+                      <span>Settings</span>
+                    </Link>
+                    <button className="app-account-menu-item" type="button" onClick={logout}>
+                      <FontAwesomeIcon icon={faRightFromBracket} aria-hidden="true" />
+                      <span>Logout</span>
+                    </button>
+                  </div>
+                </details>
               ) : (
                 <Link className="app-login-button" to="/login">
                   <FontAwesomeIcon icon={faRightToBracket} aria-hidden="true" />
@@ -138,12 +201,13 @@ function AppShell() {
         <Routes>
           <Route path="/" element={<HomeOrLogin />} />
           <Route path="/login" element={<Login />} />
-          <Route path="/products" element={<Products />} />
-          <Route path="/customers" element={<Customers />} />
-          <Route path="/orders" element={<Orders />} />
-          <Route path="/orders/:id" element={<OrderDetails />} />
-          <Route path="/payments" element={<Payments />} />
-          <Route path="/reports" element={<Reports />} />
+          <Route path="/products" element={<ProtectedRoute><Products /></ProtectedRoute>} />
+          <Route path="/customers" element={<ProtectedRoute><Customers /></ProtectedRoute>} />
+          <Route path="/orders" element={<ProtectedRoute><Orders /></ProtectedRoute>} />
+          <Route path="/orders/:id" element={<ProtectedRoute><OrderDetails /></ProtectedRoute>} />
+          <Route path="/payments" element={<ProtectedRoute><Payments /></ProtectedRoute>} />
+          <Route path="/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
+          <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
         </Routes>
       </main>
 

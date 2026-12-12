@@ -20,11 +20,14 @@ function parsePhones(value) {
 router.get('/', async (req, res) => {
     try {
         const pool = await poolPromise;
-        const result = await pool.request().query(`
-            SELECT c.customer_id, c.name, c.area, c.street, c.city, c.credit_limit, c.referred_by,
-                   (SELECT STRING_AGG(phone, ', ') FROM CustomerPhone WHERE customer_id = c.customer_id) AS phones
-            FROM Customer c
-        `);
+        const result = await pool.request()
+            .input('owner_user_id', sql.Int, req.auth.user_id)
+            .query(`
+                SELECT c.customer_id, c.name, c.area, c.street, c.city, c.credit_limit, c.referred_by,
+                       (SELECT STRING_AGG(phone, ', ') FROM CustomerPhone WHERE customer_id = c.customer_id) AS phones
+                FROM Customer c
+                WHERE c.owner_user_id = @owner_user_id
+            `);
         res.json(result.recordset);
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -54,6 +57,7 @@ router.put('/:id', async (req, res) => {
         transactionStarted = true;
         const result = await transaction.request()
             .input('id', sql.Int, customerId)
+            .input('owner_user_id', sql.Int, req.auth.user_id)
             .input('name', sql.VarChar, name)
             .input('area', sql.VarChar, area)
             .input('street', sql.VarChar, street)
@@ -62,7 +66,7 @@ router.put('/:id', async (req, res) => {
             .query(`
                 UPDATE Customer
                 SET name = @name, area = @area, street = @street, city = @city, credit_limit = @credit_limit
-                WHERE customer_id = @id
+                WHERE customer_id = @id AND owner_user_id = @owner_user_id
             `);
         if (result.rowsAffected[0] === 0) {
             await transaction.rollback();
@@ -97,7 +101,8 @@ router.delete('/:id', async (req, res) => {
         const pool = await poolPromise;
         const result = await pool.request()
             .input('id', sql.Int, req.params.id)
-            .query('DELETE FROM Customer WHERE customer_id = @id');
+            .input('owner_user_id', sql.Int, req.auth.user_id)
+            .query('DELETE FROM Customer WHERE customer_id = @id AND owner_user_id = @owner_user_id');
         if (result.rowsAffected[0] === 0) {
             return res.status(404).json({ error: 'Customer not found.' });
         }
@@ -130,14 +135,15 @@ router.post('/', async (req, res) => {
         transactionStarted = true;
         const result = await transaction.request()
             .input('name', sql.VarChar, name)
+            .input('owner_user_id', sql.Int, req.auth.user_id)
             .input('area', sql.VarChar, area)
             .input('street', sql.VarChar, street)
             .input('city', sql.VarChar, city)
             .input('credit_limit', sql.Decimal(10,2), numericCreditLimit)
             .query(`
-                INSERT INTO Customer (name, area, street, city, credit_limit) 
+                INSERT INTO Customer (owner_user_id, name, area, street, city, credit_limit)
                 OUTPUT INSERTED.customer_id
-                VALUES (@name, @area, @street, @city, @credit_limit)
+                VALUES (@owner_user_id, @name, @area, @street, @city, @credit_limit)
             `);
             
         const newCustomerId = result.recordset[0].customer_id;

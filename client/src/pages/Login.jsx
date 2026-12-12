@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -32,6 +32,7 @@ function Login() {
   const [mode, setMode] = useState(location.state?.mode === 'register' ? 'register' : 'login');
   const [formData, setFormData] = useState({
     name: '',
+    store_name: '',
     username: 'idrees',
     email: '',
     password: '123'
@@ -131,18 +132,8 @@ function Login() {
     setBusy(true);
     setMessage(null);
     try {
-      if (mode === 'forgot') {
-        await axios.post('/api/auth/forgot-password', {
-          email: formData.email,
-          password: formData.password
-        });
-        setMessage({ type: 'success', text: 'Password updated. You can sign in with your new password.' });
-        setMode('login');
-        setFormData({ ...formData, password: '' });
-        return;
-      }
       if (mode === 'register') {
-        await register(formData.name, formData.username, formData.email, formData.password);
+        await register(formData.name, formData.username, formData.email, formData.password, formData.store_name);
       } else {
         await login(formData.username, formData.password);
       }
@@ -190,18 +181,26 @@ function Login() {
     <section className="login-page">
       <div className="login-card">
         <span className="eyebrow">ACCOUNT</span>
-        <h2>{mode === 'login' ? 'Sign in' : mode === 'forgot' ? 'Reset password' : 'Create an account'}</h2>
+        <h2>{mode === 'login' ? 'Sign in' : 'Create an account'}</h2>
         <p>
           {mode === 'login'
             ? 'Use your username and password, or continue with Google or Facebook.'
-            : mode === 'forgot'
-              ? 'Enter the email on your account and choose a new password.'
-              : 'Create an OrderBook account, or continue with Google or Facebook.'}
+            : 'Create an OrderBook account, or continue with Google or Facebook.'}
         </p>
 
         {message && <div className={`alert alert-${message.type}`}>{message.text}</div>}
 
         <form onSubmit={handleSubmit} className="login-form">
+          {mode === 'register' && (
+            <input
+              className="form-control"
+              placeholder="Store name"
+              required
+              maxLength={120}
+              value={formData.store_name}
+              onChange={(e) => setFormData({ ...formData, store_name: e.target.value })}
+            />
+          )}
           {mode === 'register' && (
             <input
               className="form-control"
@@ -221,20 +220,18 @@ function Login() {
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
             />
           )}
-          {mode !== 'forgot' && (
-            <input
-              className="form-control"
-              placeholder="Username"
-              required
-              value={formData.username}
-              onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-            />
-          )}
+          <input
+            className="form-control"
+            placeholder="Username"
+            required
+            value={formData.username}
+            onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+          />
           <div className="login-password-wrap">
             <input
               type={showPassword ? 'text' : 'password'}
               className="form-control"
-              placeholder={mode === 'forgot' ? 'New password' : 'Password'}
+              placeholder="Password"
               required
               value={formData.password}
               onChange={(e) => setFormData({ ...formData, password: e.target.value })}
@@ -249,31 +246,27 @@ function Login() {
             </button>
           </div>
           {mode === 'login' && (
-            <button type="button" className="login-forgot" onClick={() => { setMode('forgot'); setMessage(null); }}>
-              Forgot password?
-            </button>
+            <a className="login-forgot" href="mailto:support@orderbook.local">Forgot password? Contact support</a>
           )}
           <button type="submit" className="btn btn-primary w-100" disabled={busy}>
-            {busy ? 'Please wait...' : mode === 'login' ? 'Login' : mode === 'forgot' ? 'Update password' : 'Create account'}
+            {busy ? 'Please wait...' : mode === 'login' ? 'Login' : 'Create account'}
           </button>
         </form>
 
-        {mode !== 'forgot' && (
-          <>
-            <div className="login-divider"><span>or</span></div>
+        <>
+          <div className="login-divider"><span>or</span></div>
 
-            <div className="login-social">
-              <button type="button" className="login-social-btn login-social-google" onClick={handleGoogleClick} disabled={busy}>
-                <GoogleLogo />
-                Google
-              </button>
-              <button type="button" className="login-social-btn login-social-facebook" onClick={handleFacebookClick} disabled={busy}>
-                <FacebookLogo />
-                Facebook
-              </button>
-            </div>
-          </>
-        )}
+          <div className="login-social">
+            <button type="button" className="login-social-btn login-social-google" onClick={handleGoogleClick} disabled={busy}>
+              <GoogleLogo />
+              Google
+            </button>
+            <button type="button" className="login-social-btn login-social-facebook" onClick={handleFacebookClick} disabled={busy}>
+              <FacebookLogo />
+              Facebook
+            </button>
+          </div>
+        </>
 
         <button
           type="button"

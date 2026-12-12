@@ -1,8 +1,16 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import axios from 'axios';
 
 const TOKEN_KEY = 'orderbook_token';
 const AuthContext = createContext(null);
+
+axios.interceptors.request.use((config) => {
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -26,8 +34,8 @@ export function AuthProvider({ children }) {
       .finally(() => setReady(true));
   }, []);
 
-  const register = useCallback(async (name, username, email, password) => {
-    const res = await axios.post('/api/auth/register', { name, username, email, password });
+  const register = useCallback(async (name, username, email, password, store_name) => {
+    const res = await axios.post('/api/auth/register', { name, username, email, password, store_name });
     saveSession(res.data.token, res.data.user);
   }, [saveSession]);
 
@@ -51,8 +59,12 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
+  const updateUser = useCallback((nextUser) => {
+    setUser(nextUser);
+  }, []);
+
   return (
-    <AuthContext.Provider value={{ user, ready, register, login, loginWithGoogle, loginWithFacebook, logout }}>
+    <AuthContext.Provider value={{ user, ready, register, login, loginWithGoogle, loginWithFacebook, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

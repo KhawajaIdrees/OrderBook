@@ -6,13 +6,16 @@ const { poolPromise, sql } = require('../db');
 router.get('/', async (req, res) => {
     try {
         const pool = await poolPromise;
-        const result = await pool.request().query(`
-            SELECT o.order_id, o.order_date, o.promised_date, o.status, o.customer_id, o.staff_id,
-                   c.name AS customer_name, s.name AS staff_name
-            FROM Orders o
-            JOIN Customer c ON o.customer_id = c.customer_id
-            LEFT JOIN Staff s ON o.staff_id = s.staff_id
-        `);
+        const result = await pool.request()
+            .input('owner_user_id', sql.Int, req.auth.user_id)
+            .query(`
+                SELECT o.order_id, o.order_date, o.promised_date, o.status, o.customer_id, o.staff_id,
+                       c.name AS customer_name, s.name AS staff_name
+                FROM Orders o
+                JOIN Customer c ON o.customer_id = c.customer_id
+                LEFT JOIN Staff s ON o.staff_id = s.staff_id
+                WHERE o.owner_user_id = @owner_user_id
+            `);
         res.json(result.recordset);
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -23,8 +26,12 @@ router.get('/', async (req, res) => {
 router.get('/dropdowns', async (req, res) => {
     try {
         const pool = await poolPromise;
-        const customers = await pool.request().query('SELECT customer_id, name FROM Customer');
-        const staff = await pool.request().query('SELECT staff_id, name FROM Staff');
+        const customers = await pool.request()
+            .input('owner_user_id', sql.Int, req.auth.user_id)
+            .query('SELECT customer_id, name FROM Customer WHERE owner_user_id = @owner_user_id');
+        const staff = await pool.request()
+            .input('owner_user_id', sql.Int, req.auth.user_id)
+            .query('SELECT staff_id, name FROM Staff WHERE owner_user_id = @owner_user_id');
         res.json({ customers: customers.recordset, staff: staff.recordset });
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -36,15 +43,30 @@ router.post('/', async (req, res) => {
     const { customer_id, staff_id, promised_date, status } = req.body;
     try {
         const pool = await poolPromise;
-        const result = await pool.request()
+        const related = await pool.request()
             .input('customer_id', sql.Int, customer_id)
-            .input('staff_id', sql.Int, staff_id)
+            .input('staff_id', sql.Int, staff_id || null)
+            .input('owner_user_id', sql.Int, req.auth.user_id)
+            .query(`
+                SELECT
+                    CASE WHEN EXISTS (SELECT 1 FROM Customer WHERE customer_id = @customer_id AND owner_user_id = @owner_user_id)
+                         THEN 1 ELSE 0 END AS owns_customer,
+                    CASE WHEN @staff_id IS NULL OR EXISTS (SELECT 1 FROM Staff WHERE staff_id = @staff_id AND owner_user_id = @owner_user_id)
+                         THEN 1 ELSE 0 END AS owns_staff
+            `);
+        if (!related.recordset[0].owns_customer || !related.recordset[0].owns_staff) {
+            return res.status(400).json({ error: 'Select a customer and staff member from your store.' });
+        }
+        const result = await pool.request()
+            .input('owner_user_id', sql.Int, req.auth.user_id)
+            .input('customer_id', sql.Int, customer_id)
+            .input('staff_id', sql.Int, staff_id || null)
             .input('promised_date', sql.Date, promised_date)
             .input('status', sql.VarChar, status || 'Placed')
             .query(`
-                INSERT INTO Orders (customer_id, staff_id, promised_date, status) 
+                INSERT INTO Orders (owner_user_id, customer_id, staff_id, promised_date, status)
                 OUTPUT INSERTED.order_id
-                VALUES (@customer_id, @staff_id, @promised_date, @status)
+                VALUES (@owner_user_id, @customer_id, @staff_id, @promised_date, @status)
             `);
         res.status(201).json({ message: 'Order created!', order_id: result.recordset[0].order_id });
     } catch (err) {
@@ -60,15 +82,22 @@ router.get('/:id', async (req, res) => {
 
         const orderHeader = await pool.request()
             .input('id', sql.Int, orderId)
-            .query('SELECT o.*, c.name AS customer_name FROM Orders o JOIN Customer c ON o.customer_id = c.customer_id WHERE order_id = @id');
+            .input('owner_user_id', sql.Int, req.auth.user_id)
+            .query('SELECT o.*, c.name AS customer_name FROM Orders o JOIN Customer c ON o.customer_id = c.customer_id WHERE o.order_id = @id AND o.owner_user_id = @owner_user_id');
+
+        if (!orderHeader.recordset[0]) {
+            return res.status(404).json({ error: 'Order not found.' });
+        }
 
         const orderLines = await pool.request()
             .input('id', sql.Int, orderId)
+            .input('owner_user_id', sql.Int, req.auth.user_id)
             .query(`
                 SELECT ol.*, p.name AS product_name 
                 FROM OrderLine ol 
                 JOIN Product p ON ol.product_id = p.product_id 
-                WHERE ol.order_id = @id
+                JOIN Orders o ON o.order_id = ol.order_id
+                WHERE ol.order_id = @id AND o.owner_user_id = @owner_user_id
             `);
 
         res.json({ header: orderHeader.recordset[0], lines: orderLines.recordset });
@@ -91,6 +120,20 @@ router.post('/:id/lines', async (req, res) => {
     }
     try {
         const pool = await poolPromise;
+        const ownedItems = await pool.request()
+            .input('order_id', sql.Int, orderId)
+            .input('product_id', sql.Int, product_id)
+            .input('owner_user_id', sql.Int, req.auth.user_id)
+            .query(`
+                SELECT
+                    CASE WHEN EXISTS (SELECT 1 FROM Orders WHERE order_id = @order_id AND owner_user_id = @owner_user_id)
+                         THEN 1 ELSE 0 END AS owns_order,
+                    CASE WHEN EXISTS (SELECT 1 FROM Product WHERE product_id = @product_id AND owner_user_id = @owner_user_id)
+                         THEN 1 ELSE 0 END AS owns_product
+            `);
+        if (!ownedItems.recordset[0].owns_order || !ownedItems.recordset[0].owns_product) {
+            return res.status(404).json({ error: 'Order or product not found.' });
+        }
         await pool.request()
             .input('order_id', sql.Int, orderId)
             .input('product_id', sql.Int, product_id)
@@ -117,8 +160,23 @@ router.put('/:id', async (req, res) => {
     const { customer_id, staff_id, promised_date, status } = req.body;
     try {
         const pool = await poolPromise;
+        const related = await pool.request()
+            .input('customer_id', sql.Int, customer_id)
+            .input('staff_id', sql.Int, staff_id || null)
+            .input('owner_user_id', sql.Int, req.auth.user_id)
+            .query(`
+                SELECT
+                    CASE WHEN EXISTS (SELECT 1 FROM Customer WHERE customer_id = @customer_id AND owner_user_id = @owner_user_id)
+                         THEN 1 ELSE 0 END AS owns_customer,
+                    CASE WHEN @staff_id IS NULL OR EXISTS (SELECT 1 FROM Staff WHERE staff_id = @staff_id AND owner_user_id = @owner_user_id)
+                         THEN 1 ELSE 0 END AS owns_staff
+            `);
+        if (!related.recordset[0].owns_customer || !related.recordset[0].owns_staff) {
+            return res.status(400).json({ error: 'Select a customer and staff member from your store.' });
+        }
         const result = await pool.request()
             .input('id', sql.Int, req.params.id)
+            .input('owner_user_id', sql.Int, req.auth.user_id)
             .input('customer_id', sql.Int, customer_id)
             .input('staff_id', sql.Int, staff_id || null)
             .input('promised_date', sql.Date, promised_date)
@@ -126,7 +184,7 @@ router.put('/:id', async (req, res) => {
             .query(`
                 UPDATE Orders
                 SET customer_id = @customer_id, staff_id = @staff_id, promised_date = @promised_date, status = @status
-                WHERE order_id = @id
+                WHERE order_id = @id AND owner_user_id = @owner_user_id
             `);
         if (result.rowsAffected[0] === 0) {
             return res.status(404).json({ error: 'Order not found.' });
@@ -143,20 +201,22 @@ router.delete('/:id', async (req, res) => {
     try {
         await transaction.begin();
         const request = transaction.request().input('id', sql.Int, req.params.id);
-        const exists = await request.query('SELECT order_id FROM Orders WHERE order_id = @id');
+        request.input('owner_user_id', sql.Int, req.auth.user_id);
+        const exists = await request.query('SELECT order_id FROM Orders WHERE order_id = @id AND owner_user_id = @owner_user_id');
         if (exists.recordset.length === 0) {
             await transaction.rollback();
             return res.status(404).json({ error: 'Order not found.' });
         }
         await transaction.request()
             .input('id', sql.Int, req.params.id)
+            .input('owner_user_id', sql.Int, req.auth.user_id)
             .query(`
                 UPDATE sp
                 SET sp.quantity_in_stock = sp.quantity_in_stock + ol.quantity
                 FROM StockProduct sp
                 JOIN OrderLine ol ON sp.product_id = ol.product_id
                 WHERE ol.order_id = @id;
-                DELETE FROM Orders WHERE order_id = @id;
+                DELETE FROM Orders WHERE order_id = @id AND owner_user_id = @owner_user_id;
             `);
         await transaction.commit();
         res.json({ message: 'Order deleted successfully!' });
@@ -184,7 +244,15 @@ router.put('/:id/lines/:productId', async (req, res) => {
         const oldResult = await transaction.request()
             .input('order_id', sql.Int, req.params.id)
             .input('product_id', sql.Int, req.params.productId)
-            .query('SELECT quantity FROM OrderLine WHERE order_id = @order_id AND product_id = @product_id');
+            .input('owner_user_id', sql.Int, req.auth.user_id)
+            .query(`
+                SELECT ol.quantity
+                FROM OrderLine ol
+                JOIN Orders o ON o.order_id = ol.order_id
+                JOIN Product p ON p.product_id = ol.product_id
+                WHERE ol.order_id = @order_id AND ol.product_id = @product_id
+                  AND o.owner_user_id = @owner_user_id AND p.owner_user_id = @owner_user_id
+            `);
         if (oldResult.recordset.length === 0) {
             await transaction.rollback();
             return res.status(404).json({ error: 'Order item not found.' });
@@ -207,10 +275,15 @@ router.put('/:id/lines/:productId', async (req, res) => {
             .input('product_id', sql.Int, req.params.productId)
             .input('quantity', sql.Int, numericQuantity)
             .input('unit_price', sql.Int, numericUnitPrice)
+            .input('owner_user_id', sql.Int, req.auth.user_id)
             .query(`
-                UPDATE OrderLine
+                UPDATE ol
                 SET quantity = @quantity, unit_price = @unit_price
-                WHERE order_id = @order_id AND product_id = @product_id
+                FROM OrderLine ol
+                JOIN Orders o ON o.order_id = ol.order_id
+                JOIN Product p ON p.product_id = ol.product_id
+                WHERE ol.order_id = @order_id AND ol.product_id = @product_id
+                  AND o.owner_user_id = @owner_user_id AND p.owner_user_id = @owner_user_id
             `);
         await transaction.request()
             .input('product_id', sql.Int, req.params.productId)
@@ -237,7 +310,15 @@ router.delete('/:id/lines/:productId', async (req, res) => {
         const oldResult = await transaction.request()
             .input('order_id', sql.Int, req.params.id)
             .input('product_id', sql.Int, req.params.productId)
-            .query('SELECT quantity FROM OrderLine WHERE order_id = @order_id AND product_id = @product_id');
+            .input('owner_user_id', sql.Int, req.auth.user_id)
+            .query(`
+                SELECT ol.quantity
+                FROM OrderLine ol
+                JOIN Orders o ON o.order_id = ol.order_id
+                JOIN Product p ON p.product_id = ol.product_id
+                WHERE ol.order_id = @order_id AND ol.product_id = @product_id
+                  AND o.owner_user_id = @owner_user_id AND p.owner_user_id = @owner_user_id
+            `);
         if (oldResult.recordset.length === 0) {
             await transaction.rollback();
             return res.status(404).json({ error: 'Order item not found.' });
@@ -246,7 +327,14 @@ router.delete('/:id/lines/:productId', async (req, res) => {
         await transaction.request()
             .input('order_id', sql.Int, req.params.id)
             .input('product_id', sql.Int, req.params.productId)
-            .query('DELETE FROM OrderLine WHERE order_id = @order_id AND product_id = @product_id');
+            .input('owner_user_id', sql.Int, req.auth.user_id)
+            .query(`
+                DELETE ol
+                FROM OrderLine ol
+                JOIN Orders o ON o.order_id = ol.order_id
+                WHERE ol.order_id = @order_id AND ol.product_id = @product_id
+                  AND o.owner_user_id = @owner_user_id
+            `);
         await transaction.request()
             .input('product_id', sql.Int, req.params.productId)
             .input('quantity', sql.Int, quantity)

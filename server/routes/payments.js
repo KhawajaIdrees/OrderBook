@@ -11,6 +11,13 @@ router.post('/', async (req, res) => {
     }
     try {
         const pool = await poolPromise;
+        const order = await pool.request()
+            .input('order_id', sql.Int, order_id)
+            .input('owner_user_id', sql.Int, req.auth.user_id)
+            .query('SELECT order_id FROM Orders WHERE order_id = @order_id AND owner_user_id = @owner_user_id');
+        if (!order.recordset[0]) {
+            return res.status(404).json({ error: 'Order not found.' });
+        }
         
         // Auto-generate payment_no based on the order_id
         const nextPaymentNoResult = await pool.request()
@@ -38,12 +45,15 @@ router.post('/', async (req, res) => {
 router.get('/', async (req, res) => {
     try {
         const pool = await poolPromise;
-        const result = await pool.request().query(`
-            SELECT p.order_id, p.payment_no, p.amount, p.method, p.payment_date, c.name AS customer_name
-            FROM Payment p
-            JOIN Orders o ON p.order_id = o.order_id
-            JOIN Customer c ON o.customer_id = c.customer_id
-        `);
+        const result = await pool.request()
+            .input('owner_user_id', sql.Int, req.auth.user_id)
+            .query(`
+                SELECT p.order_id, p.payment_no, p.amount, p.method, p.payment_date, c.name AS customer_name
+                FROM Payment p
+                JOIN Orders o ON p.order_id = o.order_id
+                JOIN Customer c ON o.customer_id = c.customer_id
+                WHERE o.owner_user_id = @owner_user_id
+            `);
         res.json(result.recordset);
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -61,12 +71,16 @@ router.put('/:orderId/:paymentNo', async (req, res) => {
         const result = await pool.request()
             .input('order_id', sql.Int, req.params.orderId)
             .input('payment_no', sql.Int, req.params.paymentNo)
+            .input('owner_user_id', sql.Int, req.auth.user_id)
             .input('amount', sql.Decimal(10,2), numericAmount)
             .input('method', sql.VarChar, method)
             .query(`
-                UPDATE Payment
+                UPDATE p
                 SET amount = @amount, method = @method
-                WHERE order_id = @order_id AND payment_no = @payment_no
+                FROM Payment p
+                JOIN Orders o ON o.order_id = p.order_id
+                WHERE p.order_id = @order_id AND p.payment_no = @payment_no
+                  AND o.owner_user_id = @owner_user_id
             `);
         if (result.rowsAffected[0] === 0) {
             return res.status(404).json({ error: 'Payment not found.' });
@@ -83,7 +97,14 @@ router.delete('/:orderId/:paymentNo', async (req, res) => {
         const result = await pool.request()
             .input('order_id', sql.Int, req.params.orderId)
             .input('payment_no', sql.Int, req.params.paymentNo)
-            .query('DELETE FROM Payment WHERE order_id = @order_id AND payment_no = @payment_no');
+            .input('owner_user_id', sql.Int, req.auth.user_id)
+            .query(`
+                DELETE p
+                FROM Payment p
+                JOIN Orders o ON o.order_id = p.order_id
+                WHERE p.order_id = @order_id AND p.payment_no = @payment_no
+                  AND o.owner_user_id = @owner_user_id
+            `);
         if (result.rowsAffected[0] === 0) {
             return res.status(404).json({ error: 'Payment not found.' });
         }

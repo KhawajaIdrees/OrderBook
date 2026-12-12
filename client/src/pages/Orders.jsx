@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Link } from 'react-router-dom';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -110,9 +110,9 @@ function Orders() {
               </select>
             </div>
             <div className="col-md-3">
-              <select className="form-select" required
+              <select className="form-select"
                 value={formData.staff_id} onChange={(e) => setFormData({...formData, staff_id: e.target.value})}>
-                <option value="">Select Staff...</option>
+                <option value="">No staff assigned</option>
                 {staff.map(s => (
                   <option key={s.staff_id} value={s.staff_id}>{s.name}</option>
                 ))}
