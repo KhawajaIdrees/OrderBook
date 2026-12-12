@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" fill="none">
+  <defs>
+    <linearGradient id="book-gradient" x1="4" y1="4" x2="92" y2="92" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6558D9"/>
+      <stop offset="1" stop-color="#315FE6"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="88" height="88" rx="24" fill="url(#book-gradient)"/>
+  <path d="M25 29c8.2-4 16.3-4 24.5 0v40c-8.2-4-16.3-4-24.5 0V29Z" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M49.5 29c8.2-4 16.3-4 24.5 0v40c-8.2-4-16.3-4-24.5 0V29Z" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M31 40c4.8-1.6 9.5-1.6 14.3 0m-14.3 9c4.8-1.6 9.5-1.6 14.3 0m9.9-9c4.8-1.6 9.5-1.6 14.3 0m-14.3 9c4.8-1.6 9.5-1.6 14.3 0" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+</svg>

@@ -37,7 +37,6 @@
   width: 205px;
   height: 62px;
   object-fit: contain;
-  filter: hue-rotate(18deg) saturate(0.94);
 }
 
 .app-navigation {
@@ -362,7 +361,6 @@
   width: 100px;
   height: 30px;
   object-fit: contain;
-  filter: hue-rotate(18deg) saturate(0.94);
 }
 
 .home-page {
@@ -504,7 +502,6 @@
   display: block;
   width: 100%;
   height: auto;
-  filter: hue-rotate(18deg) saturate(0.94);
 }
 
 .home-section-heading {

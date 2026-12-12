@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 112" fill="none">
+  <defs>
+    <linearGradient id="book-gradient" x1="8" y1="8" x2="96" y2="104" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6558D9"/>
+      <stop offset="1" stop-color="#315FE6"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="12" width="88" height="88" rx="24" fill="url(#book-gradient)"/>
+  <path d="M30 37.5c10-4.8 19.8-4.8 29.8 0v41c-10-4.8-19.8-4.8-29.8 0v-41Z" stroke="#fff" stroke-width="5.5" stroke-linejoin="round"/>
+  <path d="M59.8 37.5c10-4.8 19.8-4.8 29.8 0v41c-10-4.8-19.8-4.8-29.8 0v-41Z" stroke="#fff" stroke-width="5.5" stroke-linejoin="round"/>
+  <path d="M37 49c5.8-2 11.5-2 17.3 0M37 59c5.8-2 11.5-2 17.3 0m12.5-10c5.8-2 11.5-2 17.3 0m-17.3 10c5.8-2 11.5-2 17.3 0" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+  <text x="116" y="73" fill="#202B45" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="48" font-weight="750" letter-spacing="-2.6">Order<tspan fill="#514BB6">Book</tspan></text>
+</svg>
