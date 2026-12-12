@@ -38,6 +38,8 @@ const navigation = [
 function Home() {
   const { user } = useAuth();
   const storeName = user?.store_name?.trim() || 'Your store';
+  const isDemoUser = user?.username === 'idrees';
+  const displayStoreName = isDemoUser ? 'Demo Store' : storeName;
   const [orders, setOrders] = useState([]);
   const [products, setProducts] = useState([]);
   const workspace = navigation.filter(item => item.to !== '/');
@@ -65,11 +67,18 @@ function Home() {
 
   return (
     <section className="home-page">
+      {isDemoUser && (
+        <aside className="home-demo-notice">
+          <strong>You’re using the demo account</strong>
+          <Link to="/orders">Browse sample orders</Link>
+        </aside>
+      )}
+
       <div className="home-hero">
         <div className="home-hero-content">
           <span className="eyebrow">WELCOME TO YOUR STORE</span>
-          <h1>{storeName}</h1>
-          <p className="home-hero-tagline">Ready for business.</p>
+          <h1>{displayStoreName}</h1>
+          <p className="home-hero-tagline">{isDemoUser ? 'Demo account' : 'Ready for business.'}</p>
           <p>Manage your products, customers, orders and payments without losing track of the details.</p>
           <Link className="home-hero-link" to="/orders">
             Go to orders <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
@@ -123,11 +132,12 @@ function Home() {
   );
 }
 
-function ProtectedRoute({ children }) {
+function ProtectedRoute({ children, personalOnly = false }) {
   const { user, ready } = useAuth();
   const location = useLocation();
   if (!ready) return null;
   if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
+  if (personalOnly && user.username === 'idrees') return <Navigate to="/" replace />;
   return children;
 }
 
@@ -146,6 +156,8 @@ function AppShell() {
   const [demoError, setDemoError] = useState('');
   const onLoginPage = !user && (location.pathname === '/' || location.pathname === '/login');
   const storeName = user?.store_name?.trim() || 'Your store';
+  const isDemoUser = user?.username === 'idrees';
+  const displayStoreName = isDemoUser ? 'Demo Store' : storeName;
 
   const loginToDemo = async () => {
     setDemoBusy(true);
@@ -205,25 +217,34 @@ function AppShell() {
               {user ? (
                 <div className="app-header-user-actions">
                   <details className="app-account-menu">
-                    <summary className="app-account-trigger" aria-label={`Open menu for ${storeName}`}>
-                      <span className="app-account-store" title={storeName}>
-                        <span>Welcome to</span>
-                        <strong>{storeName}</strong>
+                    <summary className="app-account-trigger" aria-label={`Open ${isDemoUser ? 'demo account' : displayStoreName} menu`}>
+                      <span className="app-account-store" title={displayStoreName}>
+                        <span>{isDemoUser ? 'DEMO ACCOUNT' : 'WELCOME TO'}</span>
+                        <strong>{displayStoreName}</strong>
                       </span>
                       <FontAwesomeIcon icon={faChevronDown} aria-hidden="true" />
                     </summary>
                     <div className="app-account-dropdown">
-                      <Link to="/settings" className="app-account-menu-item">
-                        <FontAwesomeIcon icon={faGear} aria-hidden="true" />
-                        <span>Settings</span>
-                      </Link>
-                      <button className="app-account-menu-item" type="button" onClick={logout}>
-                        <FontAwesomeIcon icon={faRightFromBracket} aria-hidden="true" />
-                        <span>Logout</span>
-                      </button>
+                      {isDemoUser ? (
+                        <div className="app-account-dropdown-message">
+                          <strong>Welcome to your demo account</strong>
+                          <span>Use Login to switch to your personal account.</span>
+                        </div>
+                      ) : (
+                        <>
+                          <Link to="/settings" className="app-account-menu-item">
+                            <FontAwesomeIcon icon={faGear} aria-hidden="true" />
+                            <span>Settings</span>
+                          </Link>
+                          <button className="app-account-menu-item" type="button" onClick={logout}>
+                            <FontAwesomeIcon icon={faRightFromBracket} aria-hidden="true" />
+                            <span>Logout</span>
+                          </button>
+                        </>
+                      )}
                     </div>
                   </details>
-                  {user.username === 'idrees' && (
+                  {isDemoUser && (
                     <button
                       type="button"
                       className="app-account-login-button"
@@ -255,7 +276,7 @@ function AppShell() {
           <Route path="/orders/:id" element={<ProtectedRoute><OrderDetails /></ProtectedRoute>} />
           <Route path="/payments" element={<ProtectedRoute><Payments /></ProtectedRoute>} />
           <Route path="/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
-          <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+          <Route path="/settings" element={<ProtectedRoute personalOnly><Settings /></ProtectedRoute>} />
         </Routes>
       </main>
 

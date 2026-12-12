@@ -272,6 +272,13 @@ async function authRequired(req, res, next) {
     }
 }
 
+function personalAccountRequired(req, res, next) {
+    if (req.auth.username === 'idrees') {
+        return res.status(403).json({ error: 'Account settings are unavailable in demo mode.' });
+    }
+    return next();
+}
+
 async function findUserByEmail(pool, email) {
     const result = await pool.request()
         .input('email', sql.VarChar, email)
@@ -486,7 +493,7 @@ router.post('/facebook', async (req, res) => {
     }
 });
 
-router.put('/password', authRequired, async (req, res) => {
+router.put('/password', authRequired, personalAccountRequired, async (req, res) => {
     try {
         const currentPassword = req.body.current_password || '';
         const newPassword = req.body.new_password || '';
@@ -538,7 +545,7 @@ router.get('/me', authRequired, async (req, res) => {
     }
 });
 
-router.put('/store', authRequired, async (req, res) => {
+router.put('/store', authRequired, personalAccountRequired, async (req, res) => {
     try {
         const storeName = typeof req.body.store_name === 'string' ? req.body.store_name.trim() : '';
         if (!storeName || storeName.length > 120) {

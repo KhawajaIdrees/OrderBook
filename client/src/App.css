@@ -249,6 +249,25 @@
   box-shadow: 0 14px 34px rgba(31, 42, 69, 0.15);
 }
 
+.app-account-dropdown-message {
+  padding: 0.65rem 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.app-account-dropdown-message strong {
+  color: #343b50;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.app-account-dropdown-message span {
+  color: #788096;
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+
 .app-account-menu-item {
   width: 100%;
   min-height: 42px;
@@ -352,13 +371,41 @@
   gap: 2.5rem;
 }
 
+.home-demo-notice {
+  max-width: 100%;
+  padding: 0.45rem 0.75rem;
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  background: #f3f2ff;
+  border: 1px solid #e1e0ff;
+  border-radius: 11px;
+}
+
+.home-demo-notice strong {
+  color: #38347e;
+  font-size: 0.78rem;
+}
+
+.home-demo-notice a {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.home-demo-notice a:hover {
+  text-decoration: underline;
+}
+
 .home-hero {
   position: relative;
-  min-height: 290px;
+  min-height: 260px;
   overflow: hidden;
   display: flex;
   align-items: center;
-  padding: clamp(2rem, 6vw, 4.5rem);
+  padding: clamp(2rem, 5vw, 4rem);
   color: #202b45;
   background:
     radial-gradient(circle at 86% 16%, rgba(74, 112, 246, 0.12), transparent 28%),
@@ -882,6 +929,12 @@
     font-size: 0.74rem;
   }
 
+  .home-demo-notice {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
   .app-account-store {
     max-width: 80px;
   }
@@ -900,8 +953,8 @@
   }
 
   .home-hero {
-    min-height: 280px;
-    padding: 2rem 1.5rem;
+    min-height: 250px;
+    padding: 1.9rem 1.35rem;
     border-radius: 19px;
   }
 
