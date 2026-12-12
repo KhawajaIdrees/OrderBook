@@ -33,9 +33,9 @@ function Login() {
   const [formData, setFormData] = useState({
     name: '',
     store_name: '',
-    username: 'idrees',
+    username: '',
     email: '',
-    password: '123'
+    password: ''
   });
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState(null);
@@ -222,7 +222,7 @@ function Login() {
           )}
           <input
             className="form-control"
-            placeholder="Username"
+            placeholder={mode === 'login' ? 'Username or email' : 'Username'}
             required
             value={formData.username}
             onChange={(e) => setFormData({ ...formData, username: e.target.value })}

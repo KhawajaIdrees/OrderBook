@@ -28,8 +28,8 @@ npm install
 Create a .env file in the server folder and add your database credentials:
 
 env
-DB_USER=orderbook_app
-DB_PASSWORD=Orderbook2026
+DB_USER=your_sql_login
+DB_PASSWORD=your_sql_password
 DB_SERVER=localhost
 DB_PORT=1433
 DB_NAME=OrderBookDB

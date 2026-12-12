@@ -90,6 +90,40 @@
   display: inline-flex;
   align-items: center;
   gap: 1.1rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.app-header-demo-button {
+  min-height: 42px;
+  padding: 0.6rem 0.9rem;
+  color: #fff;
+  background: linear-gradient(135deg, #315fe6, #5954cf);
+  border: 1px solid rgba(47, 86, 199, 0.35);
+  border-radius: 11px;
+  box-shadow: 0 6px 15px rgba(58, 83, 190, 0.18);
+  font-size: 0.84rem;
+  font-weight: 750;
+  cursor: pointer;
+  transition: box-shadow 150ms ease, transform 150ms ease, filter 150ms ease;
+}
+
+.app-header-demo-button:hover:not(:disabled) {
+  box-shadow: 0 9px 18px rgba(58, 83, 190, 0.25);
+  transform: translateY(-1px);
+}
+
+.app-header-demo-button:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
+.app-header-demo-error {
+  flex-basis: 100%;
+  max-width: 380px;
+  color: #a3314a;
+  font-size: 0.76rem;
+  text-align: right;
 }
 
 .app-header-help {
@@ -105,6 +139,33 @@
 
 .app-header-inner.is-login .app-login-button {
   margin-right: 0;
+}
+
+.app-header-user-actions {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 0.55rem;
+}
+
+.app-account-login-button {
+  min-height: 42px;
+  padding: 0.55rem 0.8rem;
+  color: #fff;
+  background: linear-gradient(135deg, #315fe6, #5954cf);
+  border: 1px solid rgba(47, 86, 199, 0.35);
+  border-radius: 11px;
+  box-shadow: 0 6px 15px rgba(58, 83, 190, 0.16);
+  font-size: 0.84rem;
+  font-weight: 750;
+  cursor: pointer;
+  transition: box-shadow 150ms ease, transform 150ms ease;
+}
+
+.app-account-login-button:hover {
+  box-shadow: 0 9px 18px rgba(58, 83, 190, 0.24);
+  transform: translateY(-1px);
 }
 
 .app-account-store {
@@ -778,8 +839,31 @@
 
 @media (max-width: 600px) {
   .app-brand-logo {
-    width: 155px;
+    width: 110px;
     height: auto;
+  }
+
+  .app-header-inner.is-login {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.45rem;
+  }
+
+  .app-header-inner.is-login .app-brand-logo {
+    width: 125px;
+  }
+
+  .app-header-aside {
+    gap: 0.45rem;
+  }
+
+  .app-header-demo-button {
+    min-height: 38px;
+    padding: 0.45rem 0.6rem;
+    font-size: 0.75rem;
+  }
+
+  .app-header-help {
+    font-size: 0.76rem;
   }
 
   .app-account-trigger {
@@ -788,12 +872,22 @@
     gap: 0.45rem;
   }
 
+  .app-header-user-actions {
+    gap: 0.3rem;
+  }
+
+  .app-account-login-button {
+    min-height: 38px;
+    padding: 0.4rem 0.55rem;
+    font-size: 0.74rem;
+  }
+
   .app-account-store {
-    max-width: 135px;
+    max-width: 80px;
   }
 
   .app-account-store > span {
-    font-size: 0.56rem;
+    display: none;
   }
 
   .app-account-store strong {

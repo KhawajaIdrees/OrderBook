@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, NavLink, Link, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, NavLink, Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -139,10 +139,31 @@ function HomeOrLogin() {
 }
 
 function AppShell() {
-  const { user, logout } = useAuth();
+  const { user, logout, login } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
+  const [demoBusy, setDemoBusy] = useState(false);
+  const [demoError, setDemoError] = useState('');
   const onLoginPage = !user && (location.pathname === '/' || location.pathname === '/login');
   const storeName = user?.store_name?.trim() || 'Your store';
+
+  const loginToDemo = async () => {
+    setDemoBusy(true);
+    setDemoError('');
+    try {
+      await login('idrees', '123');
+      navigate('/');
+    } catch (error) {
+      setDemoError(error.response?.data?.error || 'Could not open the demo store. Check that the database is set up.');
+    } finally {
+      setDemoBusy(false);
+    }
+  };
+
+  const returnToLogin = () => {
+    logout();
+    navigate('/login');
+  };
 
   return (
     <div className="app-shell">
@@ -154,7 +175,16 @@ function AppShell() {
 
           {onLoginPage ? (
             <div className="app-header-aside">
+              <button
+                type="button"
+                className="app-header-demo-button"
+                onClick={loginToDemo}
+                disabled={demoBusy}
+              >
+                {demoBusy ? 'Opening demo...' : 'Try demo store'}
+              </button>
               <a className="app-header-help" href="mailto:support@orderbook.local">Need help?</a>
+              {demoError && <span className="app-header-demo-error" role="alert">{demoError}</span>}
             </div>
           ) : (
             <>
@@ -173,25 +203,37 @@ function AppShell() {
               </nav>
 
               {user ? (
-                <details className="app-account-menu">
-                  <summary className="app-account-trigger" aria-label={`Open menu for ${storeName}`}>
-                    <span className="app-account-store" title={storeName}>
-                      <span>Welcome to</span>
-                      <strong>{storeName}</strong>
-                    </span>
-                    <FontAwesomeIcon icon={faChevronDown} aria-hidden="true" />
-                  </summary>
-                  <div className="app-account-dropdown">
-                    <Link to="/settings" className="app-account-menu-item">
-                      <FontAwesomeIcon icon={faGear} aria-hidden="true" />
-                      <span>Settings</span>
-                    </Link>
-                    <button className="app-account-menu-item" type="button" onClick={logout}>
-                      <FontAwesomeIcon icon={faRightFromBracket} aria-hidden="true" />
-                      <span>Logout</span>
+                <div className="app-header-user-actions">
+                  <details className="app-account-menu">
+                    <summary className="app-account-trigger" aria-label={`Open menu for ${storeName}`}>
+                      <span className="app-account-store" title={storeName}>
+                        <span>Welcome to</span>
+                        <strong>{storeName}</strong>
+                      </span>
+                      <FontAwesomeIcon icon={faChevronDown} aria-hidden="true" />
+                    </summary>
+                    <div className="app-account-dropdown">
+                      <Link to="/settings" className="app-account-menu-item">
+                        <FontAwesomeIcon icon={faGear} aria-hidden="true" />
+                        <span>Settings</span>
+                      </Link>
+                      <button className="app-account-menu-item" type="button" onClick={logout}>
+                        <FontAwesomeIcon icon={faRightFromBracket} aria-hidden="true" />
+                        <span>Logout</span>
+                      </button>
+                    </div>
+                  </details>
+                  {user.username === 'idrees' && (
+                    <button
+                      type="button"
+                      className="app-account-login-button"
+                      onClick={returnToLogin}
+                      aria-label="Log out of the demo and return to login"
+                    >
+                      Login
                     </button>
-                  </div>
-                </details>
+                  )}
+                </div>
               ) : (
                 <Link className="app-login-button" to="/login">
                   <FontAwesomeIcon icon={faRightToBracket} aria-hidden="true" />
