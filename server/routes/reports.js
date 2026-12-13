@@ -42,7 +42,7 @@ router.get('/natural-join', (req, res) => runReport(req, res, `
     JOIN Category c ON p.category_id = c.category_id
     WHERE p.owner_user_id = @owner_user_id
 `, {
-    title: 'Products with Categories (Natural Join)',
+    title: 'Products with Categories (Inner Equi-Join)',
     sql: 'SELECT p.name, c.name FROM Product p JOIN Category c ON p.category_id = c.category_id'
 }));
 
@@ -96,18 +96,32 @@ router.get('/self-join', (req, res) => runReport(req, res, `
 }));
 
 router.get('/high-balance', (req, res) => runReport(req, res, `
+    WITH OrderTotals AS (
+        SELECT ol.order_id, SUM(ol.quantity * ol.unit_price) AS order_total
+        FROM OrderLine ol
+        JOIN Orders owned_order ON owned_order.order_id = ol.order_id
+        WHERE owned_order.owner_user_id = @owner_user_id
+        GROUP BY ol.order_id
+    ),
+    PaymentTotals AS (
+        SELECT p.order_id, SUM(p.amount) AS total_paid
+        FROM Payment p
+        JOIN Orders owned_order ON owned_order.order_id = p.order_id
+        WHERE owned_order.owner_user_id = @owner_user_id
+        GROUP BY p.order_id
+    )
     SELECT c.name AS customer_name,
-           SUM(ol.quantity * ol.unit_price) - ISNULL(SUM(p.amount), 0) AS balance_due
+           SUM(ot.order_total) - ISNULL(SUM(pt.total_paid), 0) AS balance_due
     FROM Customer c
     JOIN Orders o ON c.customer_id = o.customer_id
-    JOIN OrderLine ol ON o.order_id = ol.order_id
-    LEFT JOIN Payment p ON o.order_id = p.order_id
+    JOIN OrderTotals ot ON o.order_id = ot.order_id
+    LEFT JOIN PaymentTotals pt ON o.order_id = pt.order_id
     WHERE c.owner_user_id = @owner_user_id AND o.owner_user_id = @owner_user_id
     GROUP BY c.customer_id, c.name
-    HAVING (SUM(ol.quantity * ol.unit_price) - ISNULL(SUM(p.amount), 0)) > 1000
+    HAVING SUM(ot.order_total) - ISNULL(SUM(pt.total_paid), 0) > 1000
 `, {
     title: 'High Unpaid Balances (GROUP BY with HAVING)',
-    sql: 'SELECT c.name, SUM(ol.quantity * ol.unit_price) - ISNULL(SUM(p.amount), 0) AS balance_due FROM Customer c JOIN Orders o ... GROUP BY c.customer_id, c.name HAVING ... > 1000'
+    sql: 'WITH OrderTotals AS (SELECT order_id, SUM(quantity * unit_price) AS order_total FROM OrderLine GROUP BY order_id), PaymentTotals AS (SELECT order_id, SUM(amount) AS total_paid FROM Payment GROUP BY order_id) SELECT c.name, SUM(ot.order_total) - ISNULL(SUM(pt.total_paid), 0) AS balance_due FROM Customer c JOIN Orders o ON c.customer_id = o.customer_id JOIN OrderTotals ot ON o.order_id = ot.order_id LEFT JOIN PaymentTotals pt ON o.order_id = pt.order_id GROUP BY c.customer_id, c.name HAVING SUM(ot.order_total) - ISNULL(SUM(pt.total_paid), 0) > 1000'
 }));
 
 router.get('/subquery', (req, res) => runReport(req, res, `

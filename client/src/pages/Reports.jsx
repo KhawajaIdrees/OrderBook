@@ -10,7 +10,7 @@ function Reports() {
   const reportOptions = [
     { id: 'equi-join', label: '1. Equi Join (Orders & Customers)' },
     { id: 'theta-join', label: '2. Theta Join (Price Bands)' },
-    { id: 'natural-join', label: '3. Natural Join (Products & Categories)' },
+    { id: 'natural-join', label: '3. Inner Equi-Join (Products & Categories)' },
     { id: 'left-join', label: '4. Left Join (All Customers)' },
     { id: 'right-join', label: '5. Right Join (All Products)' },
     { id: 'full-join', label: '6. Full Outer Join (Products & Suppliers)' },

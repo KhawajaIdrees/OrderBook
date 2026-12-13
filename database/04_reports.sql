@@ -17,7 +17,7 @@ JOIN PriceBand pb ON p.price BETWEEN pb.min_price AND pb.max_price
 ORDER BY p.price;
 
 -- ==========================================
--- Report 3: Natural Inner Join
+-- Report 3: Inner Equi-Join
 -- ==========================================
 SELECT p.name AS product_name, c.name AS category_name
 FROM Product p
@@ -57,17 +57,27 @@ JOIN Customer referred ON referrer.customer_id = referred.referred_by;
 -- ==========================================
 -- Report 8: GROUP BY with HAVING
 -- ==========================================
+;WITH OrderTotals AS (
+    SELECT order_id, SUM(quantity * unit_price) AS order_total
+    FROM OrderLine
+    GROUP BY order_id
+),
+PaymentTotals AS (
+    SELECT order_id, SUM(amount) AS total_paid
+    FROM Payment
+    GROUP BY order_id
+)
 SELECT 
     c.name AS customer_name,
-    SUM(ol.quantity * ol.unit_price) AS total_order_value,
-    ISNULL(SUM(p.amount), 0) AS total_paid,
-    (SUM(ol.quantity * ol.unit_price) - ISNULL(SUM(p.amount), 0)) AS balance_due
+    SUM(ot.order_total) AS total_order_value,
+    ISNULL(SUM(pt.total_paid), 0) AS total_paid,
+    SUM(ot.order_total) - ISNULL(SUM(pt.total_paid), 0) AS balance_due
 FROM Customer c
 JOIN Orders o ON c.customer_id = o.customer_id
-JOIN OrderLine ol ON o.order_id = ol.order_id
-LEFT JOIN Payment p ON o.order_id = p.order_id
+JOIN OrderTotals ot ON o.order_id = ot.order_id
+LEFT JOIN PaymentTotals pt ON o.order_id = pt.order_id
 GROUP BY c.customer_id, c.name
-HAVING (SUM(ol.quantity * ol.unit_price) - ISNULL(SUM(p.amount), 0)) > 5000;
+HAVING SUM(ot.order_total) - ISNULL(SUM(pt.total_paid), 0) > 1000;
 
 -- ==========================================
 -- Report 9: Subqueries
