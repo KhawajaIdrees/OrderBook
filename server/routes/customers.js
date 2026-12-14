@@ -16,7 +16,7 @@ function parsePhones(value) {
     return [...new Set(phones)];
 }
 
-// GET all customers with their phone numbers
+// GET all customers with their phone numbers and referrer name
 router.get('/', async (req, res) => {
     try {
         const pool = await poolPromise;
@@ -24,8 +24,10 @@ router.get('/', async (req, res) => {
             .input('owner_user_id', sql.Int, req.auth.user_id)
             .query(`
                 SELECT c.customer_id, c.name, c.area, c.street, c.city, c.credit_limit, c.referred_by,
+                       ref.name AS referred_by_name,
                        (SELECT STRING_AGG(phone, ', ') FROM CustomerPhone WHERE customer_id = c.customer_id) AS phones
                 FROM Customer c
+                LEFT JOIN Customer ref ON c.referred_by = ref.customer_id
                 WHERE c.owner_user_id = @owner_user_id
             `);
         res.json(result.recordset);
@@ -35,7 +37,7 @@ router.get('/', async (req, res) => {
 });
 
 router.put('/:id', async (req, res) => {
-    const { name, area, street, city, credit_limit, phone } = req.body;
+    const { name, area, street, city, credit_limit, phone, referred_by } = req.body;
     const numericCreditLimit = Number(credit_limit || 0);
     const customerId = Number(req.params.id);
     const phones = parsePhones(phone);
@@ -47,6 +49,9 @@ router.put('/:id', async (req, res) => {
     }
     if (phones === null) {
         return res.status(400).json({ error: 'Enter phone numbers separated by commas; each number must be 20 characters or fewer.' });
+    }
+    if (referred_by && Number(referred_by) === customerId) {
+        return res.status(400).json({ error: 'A customer cannot refer themselves.' });
     }
     let transaction;
     let transactionStarted = false;
@@ -63,9 +68,10 @@ router.put('/:id', async (req, res) => {
             .input('street', sql.VarChar, street)
             .input('city', sql.VarChar, city)
             .input('credit_limit', sql.Decimal(10,2), numericCreditLimit)
+            .input('referred_by', sql.Int, referred_by ? Number(referred_by) : null)
             .query(`
                 UPDATE Customer
-                SET name = @name, area = @area, street = @street, city = @city, credit_limit = @credit_limit
+                SET name = @name, area = @area, street = @street, city = @city, credit_limit = @credit_limit, referred_by = @referred_by
                 WHERE customer_id = @id AND owner_user_id = @owner_user_id
             `);
         if (result.rowsAffected[0] === 0) {
@@ -117,7 +123,7 @@ router.delete('/:id', async (req, res) => {
 
 // POST a new customer
 router.post('/', async (req, res) => {
-    const { name, area, street, city, credit_limit, phone } = req.body;
+    const { name, area, street, city, credit_limit, phone, referred_by } = req.body;
     const numericCreditLimit = Number(credit_limit || 0);
     const phones = parsePhones(phone);
     if (!Number.isFinite(numericCreditLimit) || numericCreditLimit < 0) {
@@ -140,10 +146,11 @@ router.post('/', async (req, res) => {
             .input('street', sql.VarChar, street)
             .input('city', sql.VarChar, city)
             .input('credit_limit', sql.Decimal(10,2), numericCreditLimit)
+            .input('referred_by', sql.Int, referred_by ? Number(referred_by) : null)
             .query(`
-                INSERT INTO Customer (owner_user_id, name, area, street, city, credit_limit)
+                INSERT INTO Customer (owner_user_id, name, area, street, city, credit_limit, referred_by)
                 OUTPUT INSERTED.customer_id
-                VALUES (@owner_user_id, @name, @area, @street, @city, @credit_limit)
+                VALUES (@owner_user_id, @name, @area, @street, @city, @credit_limit, @referred_by)
             `);
             
         const newCustomerId = result.recordset[0].customer_id;
