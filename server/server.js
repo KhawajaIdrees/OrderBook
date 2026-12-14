@@ -7,7 +7,10 @@ const app = express();
 
 // CORS Configuration (Allow your Vercel frontend to talk to this backend)
 app.use(cors({
-    origin: ['https://orderrbook.vercel.app', 'http://localhost:5173'], // Update this later!
+    origin: [
+        'https://orderrbook.vercel.app',
+        'http://localhost:5173'
+    ],
     credentials: true
 }));
 
